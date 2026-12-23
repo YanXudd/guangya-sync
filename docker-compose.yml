@@ -1,0 +1,189 @@
+# =============================================================================
+# guangya-sync 一键部署
+#   docker compose up -d --build
+#   浏览器打开 http://<宿主机IP>:8080
+#
+# -----------------------------------------------------------------------------
+# 运行身份（D25）：容器**默认非 root**，UID/GID 由 APP_UID/APP_GID 决定，
+# 默认 10001:10001。构建参数和运行 user 用同一组值，镜像里没有任何"以 root
+# 启动再降权"的脚本，security_opt 又加了一道 no-new-privileges，容器内无法提权。
+#
+# 想跑成宿主某个用户（例如 yanxu 是 1000:1000），两种做法任选其一：
+#   1) 在 .env 里写 APP_UID=1000 / APP_GID=1000，然后 `docker compose up -d --build`
+#      （构建时的文件归属也一起改，重建镜像即可）；
+#   2) 只改运行身份：`APP_UID=1000 APP_GID=1000 docker compose up -d`，
+#      注意此时镜像内 /app/data 的原始归属是 10001，宿主目录必须可写。
+#
+# ---- 从"老的 root 容器"迁移已有数据 -----------------------------------------
+#   老版本容器以 root 运行，./data 里的 SQLite/WAL 和 ./sync_folder 下的文件
+#   都是 root:root（0644/0755）。直接换成非 root 启动会 "unable to open
+#   database file"（SQLite 需要写目录和 -wal/-shm）。
+#   一次性迁移步骤（宿主机上执行，不需要在容器里提权）：
+#
+#     docker compose down
+#     sudo chown -R 10001:10001 ./data ./sync_folder
+#     # 若 .env 里改过 APP_UID/APP_GID，就把 10001:10001 换成对应值
+#     docker compose up -d
+#     docker compose exec guangya-sync id -u      # 期望输出 10001（不是 0）
+#     docker compose exec guangya-sync ls -l /app/data   # 期望属主不是 root
+#
+#   只想先验证迁移、不想动老数据？把 ./data 换成一份拷贝再挂载即可。
+#   回滚：把本文件的 user/APP_UID 改回 0:0 建旧镜像运行，或 docker compose
+#   用上一版镜像 + 原目录（chown 回 root 后）。
+# -----------------------------------------------------------------------------
+services:
+  guangya-sync:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # 与下方 user 保持一致：构建期就按这组 UID/GID 生成文件归属
+        APP_UID: ${APP_UID:-10001}
+        APP_GID: ${APP_GID:-10001}
+        # §488 新建目录/文件权限。不设=系统默认 022（目录 755）。
+        # Unraid（共享归属 nobody:users）建议 APP_UID=99/APP_GID=100 + UMASK=000，
+        # 否则 STRM 目录会"有时候"写不进去（取决于目录是谁先建的）。
+        UMASK: ${UMASK:-}
+    # 镜像按版本打 tag，而不是只用 latest：
+    #   · 客户报障时能确认他跑的是哪一版（/api/version 也返回同一个值）
+    #   · 升级出问题时可以用旧 tag 直接回滚，不必重新检出旧代码
+    # 发版流程：改 APP_VERSION → docker compose build → docker tag 成 latest
+    #   → docker save 归档旧版本镜像（详见交付文档「升级与回滚」）
+    image: guangya-sync:${APP_VERSION:-1.2.75}
+    container_name: guangya-sync
+    restart: unless-stopped
+
+    # 运行身份：非 root。与构建参数同源，避免"镜像里是 10001、运行时是别的 UID"
+    # 导致数据目录写不进去。
+    user: "${APP_UID:-10001}:${APP_GID:-10001}"
+    # 禁止任何 setuid/setgid 提权（配合 USER 指令，容器内拿不到 root）
+    security_opt:
+      - no-new-privileges:true
+
+    ports:
+      # 宿主机端口 : 容器端口（容器内固定 8080；左边可用 .env 里的 WEB_PORT 改）
+      - "${WEB_PORT:-8080}:8080"
+
+    # §631 授权服务端和本容器在**同一台机器**时，容器内可用
+    # http://host.docker.internal:9000 访问宿主机上的授权服务（Linux 需显式映射）。
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      # Web 登录账号 / 密码（仅首次启动写入数据库，之后可在 UI 里改）
+      #
+      # ⚠️ 默认是**已知口令** admin / adminadmin：方便开箱即用，但任何能访问到
+      #    本服务的人，在你改密之前都能登录。请装好后第一件事就改掉，或直接
+      #    在 .env 里覆盖这两个值。
+      #    启动日志会 WARNING、界面顶部会常驻提示、审计里也有记录。
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-adminadmin}
+      # 会话有效期（小时）
+      SESSION_HOURS: ${SESSION_HOURS:-72}
+      # 登录失败节流：同一 IP 连续失败 N 次锁定 M 秒
+      LOGIN_MAX_FAILS: ${LOGIN_MAX_FAILS:-5}
+      LOGIN_LOCK_SECONDS: ${LOGIN_LOCK_SECONDS:-300}
+      # 容器内路径，一般无需修改
+      DATA_DIR: /app/data
+      SYNC_DIR: /app/sync_folder
+      PORT: "8080"
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # 反向代理链：只信任 iKuai 上的 lucky（10.10.1.1）转发的 X-Forwarded-For，
+      # 用于在审计与播放记录里显示真实来源 IP（否则全是反代地址）。留空=不信任任何反代。
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      # ---- §631 在线授权（可选；全部留空 = 不启用，行为与以前一致）----
+      # 你部署的授权服务器地址（见 license-server/README.md）
+      LICENSE_SERVER: ${LICENSE_SERVER:-}
+      # 初始授权码（也可在网页授权卡片里输入，网页输入优先）
+      LICENSE_KEY: ${LICENSE_KEY:-}
+      # 授权服务器签发票据的 Ed25519 公钥（base64 裸 32 字节）
+      LICENSE_PUBLIC_KEY: ${LICENSE_PUBLIC_KEY:-}
+      # 离线宽限（小时，默认 72）与心跳间隔（小时，默认 12）
+      LICENSE_GRACE_HOURS: ${LICENSE_GRACE_HOURS:-72}
+      LICENSE_CHECK_INTERVAL_HOURS: ${LICENSE_CHECK_INTERVAL_HOURS:-12}
+      # §633 服务端可调策略的本地兜底（服务端网页后台下发的值优先）
+      LICENSE_TIMEOUT_SECONDS: ${LICENSE_TIMEOUT_SECONDS:-10}
+      LICENSE_RETRY_COUNT: ${LICENSE_RETRY_COUNT:-1}
+      LICENSE_RETRY_DELAY_SECONDS: ${LICENSE_RETRY_DELAY_SECONDS:-1}
+      # ---- §635 一主一备（主服务器连续不可达满 1 天后才启用备用）----
+      LICENSE_BACKUP_SERVER: ${LICENSE_BACKUP_SERVER:-}
+      LICENSE_FAILOVER_HOURS: ${LICENSE_FAILOVER_HOURS:-24}
+      # glibc 多线程分配器：默认每个上传线程各建 arena，4MB 分片反复申请/释放后
+      # 空闲内存留在各自 arena 里不还给系统（表现：RSS 随上传字节线性上涨）。
+      # 限定 2 个 arena + 调低 trim 阈值，让空闲块尽快归还。
+      MALLOC_ARENA_MAX: "2"
+      MALLOC_TRIM_THRESHOLD_: "131072"
+      MALLOC_MMAP_THRESHOLD_: "131072"
+
+    volumes:
+      # ---- 1) 持久化数据：SQLite（同步索引/任务历史/设置）+ 日志 ----
+      #
+      # 用 **named volume** 而不是 ./data bind mount。原因：
+      #   bind mount 会覆盖镜像里 /app/data 的属主（Dockerfile 已 chown 到
+      #   APP_UID），宿主机目录若属 root 或别的 uid，容器内非 root 进程写不了，
+      #   客户首次 up -d 必然 "目录不可写" 启动失败（审计 D02）。
+      #   named volume 首次创建时会把镜像里 /app/data 的属主一并带过来，零 chown。
+      #
+      # 代价：数据不在 ./data 里了。备份/迁移用容器内「设置 → 版本 → 备份」
+      #   导出 .gybk 文件；或用 `docker cp` / 临时容器 tar。详见交付文档。
+      # 想仍用宿主目录？把下面这行换回 `- ./data:/app/data`，并确保宿主目录
+      #   `chown -R ${APP_UID}:${APP_GID} ./data`。
+      - guangya-data:/app/data
+
+      # ---- 2) 默认同步目录（宿主机 ./sync_folder 里的东西会被同步上去）----
+      # 这个**必须保留 bind mount**：客户要往里面放文件，看不见就没法用。
+      # 首次部署后若报 "目录不可写"，执行：
+      #   sudo chown -R ${APP_UID}:${APP_GID} ./sync_folder
+      - ./sync_folder:/app/sync_folder
+
+      # ---- 3) 可选：把宿主机上的 NAS / 共享目录挂进来（只读）----
+      #      示例（按你的实际路径修改，取消注释即可）：
+      #      - /mnt/nas-movies:/app/sync_folder/movies:ro
+      #
+      # ---- 3.1) 可选：STRM 放置目录（仅「STRM」功能启用后才需要）----
+      #      左边是宿主机目录，右边是容器内路径；STRM 任务里的「放置目录」填右边的路径。
+      #      示例：
+      #      - /mnt/nas-cloud-strm:/Cloud-Strm
+
+      # ---- 4) 多目录映射示例：把宿主机其它目录挂进容器，
+      #         然后在 Web UI 里为每个挂载点建一条同步规则 ----
+      # - /mnt/disk1/photos:/app/sync_folder/photos
+      # - /mnt/disk1/downloads:/app/sync_folder/downloads
+      #
+      # 注意：如果为某条规则开启了「上传即删本地」，对应挂载必须是可写（默认 rw）；
+      #       只想做只读备份的话可以加 :ro，此时请勿开启该策略。
+
+    # 给正在上传的批次留出优雅退出的时间（退出时会保存断点，下次续传）
+    stop_grace_period: 30s
+
+    # 内存上限：本机只有 8GB（宿主已用 5GB、swap 15GB 用了 12GB），
+    # 不加限制时容器一涨到 ~3GB 就会被内核全局 OOM Killer 强杀 ——
+    # 实测一天被杀 33 次，每次重启都让断点失效、4GB 文件从头重传，
+    # 结果是「5MB/s 传了一整天却只有 60GB」。
+    # 限到 3G 让 docker 自己回收（只杀本容器、不波及宿主其它服务），
+    # 配合上传回调的落库节流，正常占用约 1GB，离上限有充足余量。
+    mem_limit: 3g
+    memswap_limit: 4g
+
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/api/readiness',timeout=3).status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 25s
+
+# ----------------------------------------------------------------------------- #
+# 顶层具名卷：数据卷由 Docker 管理（不是宿主目录），首次创建时继承镜像里
+# /app/data 的属主，客户不需要手工 chown。备份/迁移见「设置 → 版本 → 备份」。
+# ----------------------------------------------------------------------------- #
+volumes:
+  guangya-data:
+    driver: local
