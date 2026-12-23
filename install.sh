@@ -1,6 +1,6 @@
 #!/bin/sh
-# 光鸭同步助手 1.2.75 成品一键安装（无需 Dockerfile / 源码，直接用预构建镜像）
-#   1) docker load -i guangya-sync-1.2.75-image.tar.gz
+# 光鸭同步助手 1.2.76 成品一键安装（无需 Dockerfile / 源码，直接用预构建镜像）
+#   1) docker load -i guangya-sync-1.2.76-image.tar.gz
 #   2) 生成 .env（没改默认值，请改 ADMIN_PASSWORD！）
 #   3) docker compose up -d
 # 注意：在线授权服务器的账号 + 密码已加密内置在镜像里，无需配置授权服务器地址；
@@ -11,8 +11,8 @@ cd "$(dirname "$0")"
 command -v docker >/dev/null 2>&1 || { echo "找不到 docker，请先安装 Docker + docker compose"; exit 1; }
 if docker compose version >/dev/null 2>&1; then DC="docker compose"; elif command -v docker-compose >/dev/null 2>&1; then DC="docker-compose"; else echo "找不到 docker compose"; exit 1; fi
 
-echo "==> 1/3 导入镜像 guangya-sync:1.2.75 ..."
-docker load -i guangya-sync-1.2.75-image.tar.gz
+echo "==> 1/3 导入镜像 guangya-sync:1.2.76 ..."
+docker load -i guangya-sync-1.2.76-image.tar.gz
 
 echo "==> 2/3 准备 .env ..."
 if [ ! -f .env ]; then

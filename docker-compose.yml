@@ -49,7 +49,7 @@ services:
     #   · 升级出问题时可以用旧 tag 直接回滚，不必重新检出旧代码
     # 发版流程：改 APP_VERSION → docker compose build → docker tag 成 latest
     #   → docker save 归档旧版本镜像（详见交付文档「升级与回滚」）
-    image: guangya-sync:${APP_VERSION:-1.2.75}
+    image: guangya-sync:${APP_VERSION:-1.2.76}
     container_name: guangya-sync
     restart: unless-stopped
 
@@ -100,12 +100,19 @@ services:
       # 授权服务器签发票据的 Ed25519 公钥（base64 裸 32 字节）
       LICENSE_PUBLIC_KEY: ${LICENSE_PUBLIC_KEY:-}
       # 离线宽限（小时，默认 72）与心跳间隔（小时，默认 12）
-      LICENSE_GRACE_HOURS: ${LICENSE_GRACE_HOURS:-72}
+      # §647 主备均因服务器问题不可达满 24 小时后禁用受限功能
+      LICENSE_GRACE_HOURS: ${LICENSE_GRACE_HOURS:-24}
+      # §647 已激活后 12 小时验证一次（未激活时按 LICENSE_UNACTIVATED_CHECK_SECONDS，默认 300 秒）
       LICENSE_CHECK_INTERVAL_HOURS: ${LICENSE_CHECK_INTERVAL_HOURS:-12}
+      LICENSE_UNACTIVATED_CHECK_SECONDS: ${LICENSE_UNACTIVATED_CHECK_SECONDS:-300}
       # §633 服务端可调策略的本地兜底（服务端网页后台下发的值优先）
       LICENSE_TIMEOUT_SECONDS: ${LICENSE_TIMEOUT_SECONDS:-10}
-      LICENSE_RETRY_COUNT: ${LICENSE_RETRY_COUNT:-1}
-      LICENSE_RETRY_DELAY_SECONDS: ${LICENSE_RETRY_DELAY_SECONDS:-1}
+      # §647 主服务器失效：延时 30 秒重复验证 2 次，再转备用验证 2 次
+      LICENSE_RETRY_COUNT: ${LICENSE_RETRY_COUNT:-2}
+      LICENSE_RETRY_DELAY_SECONDS: ${LICENSE_RETRY_DELAY_SECONDS:-30}
+      LICENSE_BACKUP_RETRY_COUNT: ${LICENSE_BACKUP_RETRY_COUNT:-1}
+      LICENSE_SERVER_DOWN_RETRY_SECONDS: ${LICENSE_SERVER_DOWN_RETRY_SECONDS:-3600}
+      LICENSE_SERVER_DOWN_DISABLE_HOURS: ${LICENSE_SERVER_DOWN_DISABLE_HOURS:-24}
       # ---- §635 一主一备（主服务器连续不可达满 1 天后才启用备用）----
       LICENSE_BACKUP_SERVER: ${LICENSE_BACKUP_SERVER:-}
       LICENSE_FAILOVER_HOURS: ${LICENSE_FAILOVER_HOURS:-24}

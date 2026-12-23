@@ -28,18 +28,18 @@
 
 ### 方式一：一键脚本（推荐）
 
-1. 到 [Releases](../../releases) 下载 `guangya-sync-1.2.75-release.tar.gz` 并解压
+1. 到 [Releases](../../releases) 下载 `guangya-sync-1.2.76-release.tar.gz` 并解压
 2. 执行：
 
 ```sh
-tar xzf guangya-sync-1.2.75-release.tar.gz && cd guangya-sync-1.2.75
+tar xzf guangya-sync-1.2.76-release.tar.gz && cd guangya-sync-1.2.76
 sh install.sh
 ```
 
 ### 方式二：手动
 
 ```sh
-docker load -i guangya-sync-1.2.75-image.tar.gz
+docker load -i guangya-sync-1.2.76-image.tar.gz
 cp .env.example .env          # 务必改掉 ADMIN_PASSWORD（默认 adminadmin）
 docker compose up -d
 ```
@@ -120,6 +120,7 @@ docker compose up -d
 
 ## 版本历史
 
+- **1.2.76**：授权验证节奏（未激活 300 秒 / 已激活 12 小时；主失效延时 30 秒重试 2 次 → 备用 2 次 → 1 小时后再试 → 24 小时禁用）；客户端精简在线授权说明
 - **1.2.75**：加密加固——核心业务模块（main/services/engine/queue/strm/guangya）也编译为 Cython 原生扩展（共 10 个 `.so`）
 - **1.2.74**：重复任务去重修复；限额时 auto 模式直接走云添加
 - **1.2.73**：在线授权运行时令牌门禁
