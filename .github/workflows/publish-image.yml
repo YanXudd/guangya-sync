@@ -8,6 +8,11 @@ on:
         description: "Version, e.g. 1.2.80"
         required: true
         type: string
+      push_latest:
+        description: "Also move the :latest tag"
+        required: false
+        type: boolean
+        default: true
 permissions:
   contents: read
   packages: write
@@ -40,9 +45,12 @@ jobs:
       - name: Push to GHCR
         env:
           VERSION: ${{ steps.ver.outputs.version }}
+          PUSH_LATEST: ${{ inputs.push_latest }}
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
           docker tag "guangya-sync:${VERSION}" "ghcr.io/yanxudd/guangya-sync:${VERSION}"
-          docker tag "guangya-sync:${VERSION}" "ghcr.io/yanxudd/guangya-sync:latest"
           docker push "ghcr.io/yanxudd/guangya-sync:${VERSION}"
-          docker push "ghcr.io/yanxudd/guangya-sync:latest"
+          if [ "${PUSH_LATEST}" = "true" ] || [ "${PUSH_LATEST}" = "" ]; then
+            docker tag "guangya-sync:${VERSION}" "ghcr.io/yanxudd/guangya-sync:latest"
+            docker push "ghcr.io/yanxudd/guangya-sync:latest"
+          fi
