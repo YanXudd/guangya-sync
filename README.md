@@ -4,7 +4,7 @@
 带响应式 Web 控制台（实时进度、任务历史、日志、策略配置），一条 `docker compose up -d` 即可运行。
 
 > 本仓库**只发布成品**（预构建 Docker 镜像 + 部署文件），**不包含源码**。
-> 镜像内只有编译产物（Cython 原生扩展 `.so` + `.pyc` 字节码，无 `.py` 源码），
+> 镜像内只有编译产物（全部为已 strip 的 Cython 原生扩展 `.so`，无 `.py` 源码、无 `.pyc` 字节码），
 > 授权服务器地址与签名公钥以 AES-256-GCM 密文内置。
 
 ---
@@ -28,18 +28,18 @@
 
 ### 方式一：一键脚本（推荐）
 
-1. 到 [Releases](../../releases) 下载 `guangya-sync-1.2.76-release.tar.gz` 并解压
+1. 到 [Releases](../../releases) 下载 `guangya-sync-1.2.77-release.tar.gz` 并解压
 2. 执行：
 
 ```sh
-tar xzf guangya-sync-1.2.76-release.tar.gz && cd guangya-sync-1.2.76
+tar xzf guangya-sync-1.2.77-release.tar.gz && cd guangya-sync-1.2.77
 sh install.sh
 ```
 
 ### 方式二：手动
 
 ```sh
-docker load -i guangya-sync-1.2.76-image.tar.gz
+docker load -i guangya-sync-1.2.77-image.tar.gz
 cp .env.example .env          # 务必改掉 ADMIN_PASSWORD（默认 adminadmin）
 docker compose up -d
 ```
@@ -99,7 +99,8 @@ docker compose up -d
 
 ## 安全与防破解说明
 
-- 镜像内**没有 `.py` 源码**：授权/门禁模块与核心业务模块编译为 Cython 原生扩展（`.so`），
+- 镜像内**没有 `.py` 源码、没有 `.pyc`**：全部 68 个模块编译为 Cython 原生扩展（`.so`），
+  构建期 `strip --strip-all` 去掉调试信息与符号表、编译期关闭 docstring 输出；
   其余为 `.pyc` 字节码；构建阶段执行 `find -name '*.py' -delete`。
 - 授权服务器地址、备用地址、Ed25519 公钥以 **AES-256-GCM 密文**内置于 `app._sealed`，
   镜像内搜索不到明文域名/IP/公钥。
@@ -120,6 +121,7 @@ docker compose up -d
 
 ## 版本历史
 
+- **1.2.77**：全量原生编译 + 二进制加固——全部 68 个模块编译为 Cython 原生扩展（`.so`，无 `.pyc`/`.py`），并做 `strip` 去除全部调试符号与符号表
 - **1.2.76**：授权验证节奏（未激活 300 秒 / 已激活 12 小时；主失效延时 30 秒重试 2 次 → 备用 2 次 → 1 小时后再试 → 24 小时禁用）；客户端精简在线授权说明
 - **1.2.75**：加密加固——核心业务模块（main/services/engine/queue/strm/guangya）也编译为 Cython 原生扩展（共 10 个 `.so`）
 - **1.2.74**：重复任务去重修复；限额时 auto 模式直接走云添加
