@@ -2,6 +2,18 @@
 
 格式：`版本` — 一句话摘要。破坏性改动与升级注意事项用 **⚠️** 标出。
 
+## 1.2.79
+
+- **compose 里只出现 6 个参数**：`docker-compose.yml` 的 `environment:` 段从十几项
+  精简为只有 `TZ` 与 `UMASK`；`DATA_DIR`/`SYNC_DIR`/`PORT`/`LOG_LEVEL`/`SESSION_HOURS`/
+  `LOGIN_MAX_FAILS`/`LOGIN_LOCK_SECONDS`/`TRUSTED_PROXIES`/`LICENSE_*`/`MALLOC_*` 全部
+  移出 compose —— 前三者与内存参数进镜像内置 `ENV`，其余用程序内置默认。
+  高级覆盖改为写进 `.env`（compose 用 `env_file: .env` 自动传入），文档见 `docs/CONFIG.md`
+- **glibc 内存参数进镜像**：`MALLOC_ARENA_MAX=2`、`MALLOC_TRIM_THRESHOLD_=131072`、
+  `MALLOC_MMAP_THRESHOLD_=131072` 改为 Dockerfile 内置 `ENV`，不再需要用户在 compose 里保留
+- `.env.example` 同步精简：只有 6 个参数 + `APP_VERSION`，高级覆盖项收进末尾注释区
+- `install.sh` / 文档 / 版本号同步到 `1.2.79`
+
 ## 1.2.78
 
 - **部署极简化：只需设置 6 个参数**（`WEB_PORT` / `TZ` / `DATA_PATH` / `SYNC_PATH` /

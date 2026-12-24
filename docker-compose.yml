@@ -1,116 +1,52 @@
 # =============================================================================
-# 光鸭同步助手（guangya-sync）Docker Compose 部署
+# 光鸭同步助手（guangya-sync）部署
 # -----------------------------------------------------------------------------
-# 只需要按你的环境改这几个参数（其余全部已内置默认）：
+# 只需要改这 6 个参数（在 .env 里；不设就用默认值）：
+#   WEB_PORT    宿主机 Web 端口        默认 8080（容器内固定 8080）
+#   TZ          时区                   默认 Asia/Shanghai
+#   DATA_PATH   数据目录（宿主机）      默认 ./data        → /app/data
+#   SYNC_PATH   同步目录（宿主机）      默认 ./sync_folder → /app/sync_folder
+#   STRM_PATH   STRM 目录（宿主机）     默认 ./strm        → /app/strm
+#   UMASK       新建文件权限掩码        默认 000
 #
-#   WEB_PORT    宿主机 Web 端口            默认 8080（容器内固定 8080）
-#   TZ          时区                       默认 Asia/Shanghai
-#   DATA_PATH   数据目录（宿主机）          默认 ./data
-#   SYNC_PATH   同步目录（宿主机）          默认 ./sync_folder
-#   STRM_PATH   STRM 目录（宿主机）         默认 ./strm
-#   UMASK       新建文件权限掩码            默认 000
+# 其余全部内置默认：登录账号 admin / 密码 adminadmin、授权服务器地址与公钥、
+# 校验策略、会话与登录节流、内存参数……都不需要填。
+# 高级覆盖（一般不用）：在 .env 里写 LICENSE_SERVER / LICENSE_BACKUP_SERVER /
+# LICENSE_KEY / LICENSE_PUBLIC_KEY / TRUSTED_PROXIES 等即可，见 docs/CONFIG.md。
 #
-# 容器内固定路径：DATA_PATH → /app/data、SYNC_PATH → /app/sync_folder、
-# STRM_PATH → /app/strm（这三个是程序默认目录，无需改容器内路径）。
-#
-# 登录账号 / 密码已内置：**admin / adminadmin**
-#   （首次启动写入数据库，之后在界面「设置 → 账号与角色」里改；不需要在 .env 设置）
-# 在线授权服务器（主/备地址 + Ed25519 公钥）也已密文内置，无需配置。
-#
-#   1) docker load -i guangya-sync-1.2.78-image.tar.gz
-#   2) docker compose up -d
-#   3) 浏览器打开 http://<宿主机IP>:8080
-#
-# 本文件不使用 build:，直接运行已发布镜像（版本由 .env 的 APP_VERSION 决定）。
-# 完整说明见 README.md 与 docs/DOCKER.md、docs/CONFIG.md。
-#
-# -----------------------------------------------------------------------------
-# 运行身份：容器入口 gy-entrypoint.sh 以 root 启动只做一件事 —— 把挂载进来的
-# 三个目录（/app/data、/app/sync_folder、/app/strm）归属对齐到 APP_UID:APP_GID，
-# 然后立刻 setpriv 降权，真正的 Python 进程始终以非 root（默认 10001:10001）运行。
-# 所以**宿主机目录不需要手工 chown**，也不需要设置 APP_UID/APP_GID。
-# security_opt 里的 no-new-privileges 保证容器内拿不到提权能力。
-#
-# 想指定运行身份（例如让宿主机文件归你本人）：在 .env 里写 APP_UID / APP_GID。
-# -----------------------------------------------------------------------------
+# 用法：
+#   cp .env.example .env        # 必做；按需改上面 6 个参数
+#   docker load -i guangya-sync-1.2.79-image.tar.gz
+#   docker compose up -d
+# =============================================================================
 services:
   guangya-sync:
-    # 镜像按版本打 tag，而不是只用 latest：
-    #   · 客户报障时能确认他跑的是哪一版（/api/version 也返回同一个值）
-    #   · 升级出问题时可以用旧 tag 直接回滚，不必重新检出旧代码
-    image: guangya-sync:${APP_VERSION:-1.2.78}
+    image: guangya-sync:${APP_VERSION:-1.2.79}
     container_name: guangya-sync
     restart: unless-stopped
-
-    # 禁止任何 setuid/setgid 提权（入口脚本用 setpriv 降权，之后无法回 root）
     security_opt:
       - no-new-privileges:true
-
     ports:
-      # 宿主机端口 : 容器端口（容器内固定 8080；左边可用 .env 里的 WEB_PORT 改）
       - "${WEB_PORT:-8080}:8080"
-
-    # 授权服务端和本容器在同一台机器时，容器内可用 http://host.docker.internal:9000
     extra_hosts:
       - "host.docker.internal:host-gateway"
-
     environment:
       TZ: ${TZ:-Asia/Shanghai}
-      # 新建目录/文件权限掩码（八进制）：000=777 / 002=775 / 022=755
       UMASK: ${UMASK:-000}
-      # 容器内路径（固定，不需要改）
-      DATA_DIR: /app/data
-      SYNC_DIR: /app/sync_folder
-      PORT: "8080"
-      LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      # 会话有效期（小时）与登录失败节流
-      SESSION_HOURS: ${SESSION_HOURS:-72}
-      LOGIN_MAX_FAILS: ${LOGIN_MAX_FAILS:-5}
-      LOGIN_LOCK_SECONDS: ${LOGIN_LOCK_SECONDS:-300}
-      # 反向代理链：只有这里列出的代理地址（逗号分隔 IP 或 CIDR）转发的
-      # X-Forwarded-For / X-Real-IP 才被采信。默认留空 = 不信任任何反代。
-      # 例：TRUSTED_PROXIES=192.168.1.10,172.17.0.0/16
-      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
-      # ---- 在线授权：服务器地址/公钥/校验策略均已内置，以下一般无需填写 ----
-      LICENSE_SERVER: ${LICENSE_SERVER:-}
-      LICENSE_BACKUP_SERVER: ${LICENSE_BACKUP_SERVER:-}
-      LICENSE_KEY: ${LICENSE_KEY:-}
-      LICENSE_PUBLIC_KEY: ${LICENSE_PUBLIC_KEY:-}
-      # glibc 多线程分配器：限定 arena 数并调低 trim 阈值，避免上传时 RSS 持续上涨
-      MALLOC_ARENA_MAX: "2"
-      MALLOC_TRIM_THRESHOLD_: "131072"
-      MALLOC_MMAP_THRESHOLD_: "131072"
-
+    env_file:
+      - .env
     volumes:
-      # ---- 1) 数据目录：SQLite（同步索引/任务历史/设置）+ 日志 + 缓存 ----
-      #      丢了等于丢全部任务与索引 → 请把 DATA_PATH 指向会被备份的目录。
-      #      入口脚本会自动修正归属，不需要手工 chown。
       - ${DATA_PATH:-./data}:/app/data
-
-      # ---- 2) 同步目录：需要上传的文件放这里，程序会扫描此目录 ----
       - ${SYNC_PATH:-./sync_folder}:/app/sync_folder
-
-      # ---- 3) STRM 目录：.strm 文件写在这里，Emby/Jellyfin 读同一个宿主机目录 ----
       - ${STRM_PATH:-./strm}:/app/strm
-      #
-      # 额外挂载示例（按你的实际路径修改，取消注释即可）：
-      #   - /mnt/nas-movies:/app/sync_folder/movies:ro     # 只读 NAS 电影目录
-      #   - /mnt/disk1/photos:/app/sync_folder/photos      # 第二条同步规则用
-      # 注意：为某条规则开启「上传即删本地」时，对应挂载必须是可写（默认 rw）。
-
-    # 给正在上传的批次留出优雅退出的时间（退出时会保存断点，下次续传）
     stop_grace_period: 30s
-
-    # 内存上限：默认 3G，让 docker 自己回收、不波及宿主其它服务。
     mem_limit: 3g
     memswap_limit: 4g
-
     logging:
       driver: json-file
       options:
         max-size: "10m"
         max-file: "3"
-
     healthcheck:
       test: ["CMD", "python", "-c",
              "import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/api/readiness',timeout=3).status==200 else 1)"]

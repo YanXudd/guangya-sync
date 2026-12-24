@@ -5,6 +5,9 @@
 
 > 原则：`.env` 里**不写**的项用默认值；写了就覆盖默认值。
 > 改动 `.env` 后需要 `docker compose up -d` 重新创建容器才生效（**不是** `restart`）。
+> compose 里的 `environment:` 只写了 `TZ` 和 `UMASK`，其余变量由 `env_file: .env`
+> 自动传入容器 —— 想覆盖 2.1 之后的高级项，在 `.env` 里取消注释写一行即可，不用改 compose。
+> `.env` 必须先由 `.env.example` 复制（`cp .env.example .env`，`install.sh` 会自动做）。
 
 ---
 
@@ -122,9 +125,9 @@ UMASK=000                  # 新建文件权限掩码（000=777 / 002=775 / 022=
 | `SCRAPE_CONCURRENCY` | `8` | 刮削并发数（界面里也能调） |
 | `GS_CLOUD_PROVIDER` | 空 | 覆盖云 provider 名（排障用） |
 
-> compose 里还固定设置了 glibc 内存参数 `MALLOC_ARENA_MAX=2`、
-> `MALLOC_TRIM_THRESHOLD_=131072`、`MALLOC_MMAP_THRESHOLD_=131072`（限制 glibc 多线程
-> arena 导致的内存不归还，**不建议改**）。
+> glibc 内存参数（`MALLOC_ARENA_MAX=2`、`MALLOC_TRIM_THRESHOLD_=131072`、
+> `MALLOC_MMAP_THRESHOLD_=131072`）已内置在镜像里（限制 glibc 多线程 arena 导致的内存
+> 不归还，**不建议改**）。
 
 ---
 
