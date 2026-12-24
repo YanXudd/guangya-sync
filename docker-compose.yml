@@ -1,18 +1,23 @@
 # =============================================================================
-# guangya-sync 一键部署
-#   docker compose up -d --build
-#   浏览器打开 http://<宿主机IP>:8080
+# 光鸭同步助手（guangya-sync）Docker Compose 部署
+#
+#   1) 导入预构建镜像：docker load -i guangya-sync-1.2.77-image.tar.gz
+#   2) 准备配置：      cp .env.example .env   （改 ADMIN_PASSWORD 等）
+#   3) 启动：          docker compose up -d
+#   4) 打开：          http://<宿主机IP>:8080
+#
+# 本文件不使用 build:，直接运行已发布镜像（版本由 .env 的 APP_VERSION 决定）。
+# 完整说明见 README.md 与 docs/DOCKER.md、docs/CONFIG.md。
 #
 # -----------------------------------------------------------------------------
 # 运行身份（D25）：容器**默认非 root**，UID/GID 由 APP_UID/APP_GID 决定，
 # 默认 10001:10001。构建参数和运行 user 用同一组值，镜像里没有任何"以 root
 # 启动再降权"的脚本，security_opt 又加了一道 no-new-privileges，容器内无法提权。
 #
-# 想跑成宿主某个用户（例如 yanxu 是 1000:1000），两种做法任选其一：
-#   1) 在 .env 里写 APP_UID=1000 / APP_GID=1000，然后 `docker compose up -d --build`
-#      （构建时的文件归属也一起改，重建镜像即可）；
-#   2) 只改运行身份：`APP_UID=1000 APP_GID=1000 docker compose up -d`，
-#      注意此时镜像内 /app/data 的原始归属是 10001，宿主目录必须可写。
+# 想跑成宿主某个用户（例如 UID/GID 1000:1000），两种做法任选其一：
+#   1) 在 .env 里写 APP_UID=1000 / APP_GID=1000，然后 `docker compose up -d`；
+#   2) 只改运行身份：`APP_UID=1000 APP_GID=1000 docker compose up -d`
+#      （数据卷首次创建时会继承镜像内 /app/data 的属主，一般不需要额外 chown）。
 #
 # ---- 从"老的 root 容器"迁移已有数据 -----------------------------------------
 #   老版本容器以 root 运行，./data 里的 SQLite/WAL 和 ./sync_folder 下的文件
@@ -33,23 +38,10 @@
 # -----------------------------------------------------------------------------
 services:
   guangya-sync:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        # 与下方 user 保持一致：构建期就按这组 UID/GID 生成文件归属
-        APP_UID: ${APP_UID:-10001}
-        APP_GID: ${APP_GID:-10001}
-        # §488 新建目录/文件权限。不设=系统默认 022（目录 755）。
-        # Unraid（共享归属 nobody:users）建议 APP_UID=99/APP_GID=100 + UMASK=000，
-        # 否则 STRM 目录会"有时候"写不进去（取决于目录是谁先建的）。
-        UMASK: ${UMASK:-}
     # 镜像按版本打 tag，而不是只用 latest：
     #   · 客户报障时能确认他跑的是哪一版（/api/version 也返回同一个值）
     #   · 升级出问题时可以用旧 tag 直接回滚，不必重新检出旧代码
-    # 发版流程：改 APP_VERSION → docker compose build → docker tag 成 latest
-    #   → docker save 归档旧版本镜像（详见交付文档「升级与回滚」）
-    image: guangya-sync:${APP_VERSION:-1.2.76}
+    image: guangya-sync:${APP_VERSION:-1.2.77}
     container_name: guangya-sync
     restart: unless-stopped
 
@@ -89,8 +81,10 @@ services:
       SYNC_DIR: /app/sync_folder
       PORT: "8080"
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
-      # 反向代理链：只信任 iKuai 上的 lucky（10.10.1.1）转发的 X-Forwarded-For，
-      # 用于在审计与播放记录里显示真实来源 IP（否则全是反代地址）。留空=不信任任何反代。
+      # 反向代理链：只有这里列出的代理地址（逗号分隔 IP 或 CIDR）转发的
+      # X-Forwarded-For / X-Real-IP 才被采信，用于在审计与播放记录里显示真实来源 IP。
+      # 默认留空 = 不信任任何反代（直连最安全，伪造的头无法绕过登录节流）。
+      # 例：TRUSTED_PROXIES=192.168.1.10,172.17.0.0/16
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       # ---- §631 在线授权（可选；全部留空 = 不启用，行为与以前一致）----
       # 你部署的授权服务器地址（见 license-server/README.md）
@@ -133,7 +127,7 @@ services:
       #   named volume 首次创建时会把镜像里 /app/data 的属主一并带过来，零 chown。
       #
       # 代价：数据不在 ./data 里了。备份/迁移用容器内「设置 → 版本 → 备份」
-      #   导出 .gybk 文件；或用 `docker cp` / 临时容器 tar。详见交付文档。
+      #   导出 .gybk 文件；或用 `docker cp` / 临时容器 tar。详见 docs/DOCKER.md。
       # 想仍用宿主目录？把下面这行换回 `- ./data:/app/data`，并确保宿主目录
       #   `chown -R ${APP_UID}:${APP_GID} ./data`。
       - guangya-data:/app/data
