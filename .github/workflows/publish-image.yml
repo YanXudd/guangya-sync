@@ -1,0 +1,48 @@
+name: Publish image to GHCR
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version, e.g. 1.2.80"
+        required: true
+        type: string
+permissions:
+  contents: read
+  packages: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve version
+        id: ver
+        env:
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          V="${INPUT_VERSION:-$EVENT_TAG}"
+          V="${V#v}"
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+      - name: Download release and extract image
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          curl -fsSL -o release.tar.gz "https://github.com/YanXudd/guangya-sync/releases/download/v${VERSION}/guangya-sync-${VERSION}-release.tar.gz"
+          tar xzf release.tar.gz
+          ls -la
+      - name: Load image
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          docker load -i "guangya-sync-${VERSION}/guangya-sync-${VERSION}-image.tar.gz"
+          docker images
+      - name: Push to GHCR
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag "guangya-sync:${VERSION}" "ghcr.io/yanxudd/guangya-sync:${VERSION}"
+          docker tag "guangya-sync:${VERSION}" "ghcr.io/yanxudd/guangya-sync:latest"
+          docker push "ghcr.io/yanxudd/guangya-sync:${VERSION}"
+          docker push "ghcr.io/yanxudd/guangya-sync:latest"
