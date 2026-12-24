@@ -1,24 +1,6 @@
-# =============================================================================
-# 光鸭同步助手（guangya-sync）部署
-# -----------------------------------------------------------------------------
-# 只需要改这 6 个参数（在 .env 里；不设就用默认值）：
-#   WEB_PORT    宿主机 Web 端口        默认 8080（容器内固定 8080）
-#   TZ          时区                   默认 Asia/Shanghai
-#   DATA_PATH   数据目录（宿主机）      默认 ./data        → /app/data
-#   SYNC_PATH   同步目录（宿主机）      默认 ./sync_folder → /app/sync_folder
-#   STRM_PATH   STRM 目录（宿主机）     默认 ./strm        → /app/strm
-#   UMASK       新建文件权限掩码        默认 000
-#
-# 其余全部内置默认：登录账号 admin / 密码 adminadmin、授权服务器地址与公钥、
-# 校验策略、会话与登录节流、内存参数……都不需要填。
-# 高级覆盖（一般不用）：在 .env 里写 LICENSE_SERVER / LICENSE_BACKUP_SERVER /
-# LICENSE_KEY / LICENSE_PUBLIC_KEY / TRUSTED_PROXIES 等即可，见 docs/CONFIG.md。
-#
-# 用法：
-#   cp .env.example .env        # 必做；按需改上面 6 个参数
-#   docker load -i guangya-sync-1.2.80-image.tar.gz
-#   docker compose up -d
-# =============================================================================
+# 光鸭同步助手（guangya-sync）
+# 用法：cp .env.example .env && docker load -i guangya-sync-1.2.80-image.tar.gz && docker compose up -d
+# 可选覆盖（写进 .env）：LICENSE_SERVER / LICENSE_BACKUP_SERVER / LICENSE_PUBLIC_KEY / LICENSE_KEY / TRUSTED_PROXIES
 services:
   guangya-sync:
     image: guangya-sync:${APP_VERSION:-1.2.80}
