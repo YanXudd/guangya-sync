@@ -5,8 +5,6 @@
 
 **当前版本：`1.2.80`**
 
-> 本仓库只发布成品（预构建 Docker 镜像 + 部署文件），不含源码。
-
 ## 安装
 
 1. 到 [Releases](https://github.com/YanXudd/guangya-sync/releases) 下载
