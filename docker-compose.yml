@@ -1,9 +1,9 @@
 # 光鸭同步助手（guangya-sync）
-# 用法：cp .env.example .env && docker load -i guangya-sync-1.2.80-image.tar.gz && docker compose up -d
+# 用法：cp .env.example .env && docker load -i guangya-sync-1.2.81-image.tar.gz && docker compose up -d
 # 可选覆盖（写进 .env）：LICENSE_SERVER / LICENSE_BACKUP_SERVER / LICENSE_PUBLIC_KEY / LICENSE_KEY / TRUSTED_PROXIES
 services:
   guangya-sync:
-    image: guangya-sync:${APP_VERSION:-1.2.80}
+    image: guangya-sync:${APP_VERSION:-1.2.81}
     container_name: guangya-sync
     restart: unless-stopped
     security_opt:
