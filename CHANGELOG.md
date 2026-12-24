@@ -2,6 +2,16 @@
 
 格式：`版本` — 一句话摘要。破坏性改动与升级注意事项用 **⚠️** 标出。
 
+## 1.2.80
+
+- **修复全新安装后短信登录（人机校验）失败**：页面报
+  `无法通过光鸭的人机校验（HTTP 400 /v1/shield/captcha/init: ... x-client-id required）`，
+  点「获取验证码」永远收不到短信
+  - 根因：出厂默认配置 `default_runtime.json` 的 `guangya.client_id` 被脱敏脚本清成了空串，
+    全新库首次启动后请求头 `X-Client-Id` 为空，光鸭风控接口直接拒绝；
+  - 修复：出厂默认恢复官方 `client_id`；`GuangyaCreds.client_id` 空值自动回落默认
+    （老库/升级用户无需改数据库）；脱敏脚本不再清空该字段
+
 ## 1.2.79
 
 - **compose 里只出现 6 个参数**：`docker-compose.yml` 的 `environment:` 段从十几项

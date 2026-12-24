@@ -19,11 +19,11 @@
 ## 1. 文件清单
 
 从 [Releases](https://github.com/YanXudd/guangya-sync/releases) 下载
-`guangya-sync-1.2.79-release.tar.gz`，解压后得到 `guangya-sync-1.2.79/`：
+`guangya-sync-1.2.80-release.tar.gz`，解压后得到 `guangya-sync-1.2.80/`：
 
 | 文件 | 说明 |
 |---|---|
-| `guangya-sync-1.2.79-image.tar.gz` | 预构建镜像（`docker load` 用，约 100MB） |
+| `guangya-sync-1.2.80-image.tar.gz` | 预构建镜像（`docker load` 用，约 100MB） |
 | `docker-compose.yml` | 编排文件（**直接使用预构建镜像，无 `build:`**） |
 | `.env.example` | 配置模板，复制成 `.env` 使用 |
 | `install.sh` | 一键安装：导入镜像 → 生成 `.env` → 创建目录 → 启动 |
@@ -51,21 +51,21 @@
 ### 2.1 一键脚本
 
 ```sh
-tar xzf guangya-sync-1.2.79-release.tar.gz
-cd guangya-sync-1.2.79
+tar xzf guangya-sync-1.2.80-release.tar.gz
+cd guangya-sync-1.2.80
 sh install.sh
 ```
 
 脚本做三件事：
 
-1. `docker load -i guangya-sync-1.2.79-image.tar.gz`
+1. `docker load -i guangya-sync-1.2.80-image.tar.gz`
 2. 没有 `.env` 时从 `.env.example` 生成（**默认参数即可用**，登录账号 `admin` / 密码 `adminadmin`）
 3. 创建 `.env` 里 `DATA_PATH` / `SYNC_PATH` / `STRM_PATH` 指向的目录，然后 `docker compose up -d`
 
 ### 2.2 手动
 
 ```sh
-docker load -i guangya-sync-1.2.79-image.tar.gz
+docker load -i guangya-sync-1.2.80-image.tar.gz
 cp .env.example .env
 # 按需改 6 个参数（不改也能跑）
 docker compose up -d
@@ -77,7 +77,7 @@ docker compose up -d
 
 | 面板字段 | 值 | 容器内 / 说明 |
 |---|---|---|
-| 镜像 | `guangya-sync:1.2.79` | 先 `docker load -i guangya-sync-1.2.79-image.tar.gz` |
+| 镜像 | `guangya-sync:1.2.80` | 先 `docker load -i guangya-sync-1.2.80-image.tar.gz` |
 | 网络类型 | 你的自定义网络 / bridge | 用自定义网络指定 IP 时可不做端口映射，直接 `http://<IP>:8080` |
 | **Web 端口** | 容器端口 `8080`（宿主机填你想用的端口） | 容器内固定 8080 |
 | **数据目录**（路径） | 宿主机目录 | → `/app/data` |
@@ -93,7 +93,7 @@ docker compose up -d
 
 ```sh
 docker compose ps                                 # 状态应 healthy
-curl -s http://127.0.0.1:8080/api/version         # {"version":"1.2.79",...}
+curl -s http://127.0.0.1:8080/api/version         # {"version":"1.2.80",...}
 curl -s http://127.0.0.1:8080/healthz             # {"ok":true,"status":"live",...}
 curl -s http://127.0.0.1:8080/api/readiness       # {"ok":true,"status":"ready",...}
 ```
@@ -311,7 +311,7 @@ docker compose exec guangya-sync python -c "import os; print(os.getuid(), os.get
 
 ```sh
 docker compose down                # 停容器（DATA_PATH 里的数据保留）
-docker rmi guangya-sync:1.2.79     # 删镜像
+docker rmi guangya-sync:1.2.80     # 删镜像
 # 要彻底清掉数据：再手工删除 DATA_PATH 指向的目录
 ```
 
@@ -319,7 +319,7 @@ docker rmi guangya-sync:1.2.79     # 删镜像
 
 ## 附：镜像标签约定
 
-- 镜像 tag = `guangya-sync:<version>`，如 `guangya-sync:1.2.79`，不用 `latest`。
+- 镜像 tag = `guangya-sync:<version>`，如 `guangya-sync:1.2.80`，不用 `latest`。
 - 原因：升级出问题可直接用旧 tag 回滚；报障时能确认跑的是哪一版
   （`/api/version` 返回同一个值）。
 

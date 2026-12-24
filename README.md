@@ -4,7 +4,7 @@
 自带响应式 Web 控制台（实时进度、任务历史、日志、策略配置、在线授权），
 导入镜像 + 一条 `docker compose up -d` 即可运行。
 
-**当前版本：`1.2.79`**
+**当前版本：`1.2.80`**
 
 > 本仓库**只发布成品**（预构建 Docker 镜像 + 部署文件），**不包含源码**。
 > 镜像内只有编译产物（全部 68 个模块为已 `strip` 的 Cython 原生扩展 `.so`，
@@ -99,11 +99,11 @@
 ### 方式一：一键脚本（推荐）
 
 1. 到 [Releases](https://github.com/YanXudd/guangya-sync/releases) 下载
-   `guangya-sync-1.2.79-release.tar.gz` 并解压
+   `guangya-sync-1.2.80-release.tar.gz` 并解压
 2. 执行：
 
 ```sh
-tar xzf guangya-sync-1.2.79-release.tar.gz && cd guangya-sync-1.2.79
+tar xzf guangya-sync-1.2.80-release.tar.gz && cd guangya-sync-1.2.80
 sh install.sh
 ```
 
@@ -113,7 +113,7 @@ sh install.sh
 ### 方式二：手动
 
 ```sh
-docker load -i guangya-sync-1.2.79-image.tar.gz
+docker load -i guangya-sync-1.2.80-image.tar.gz
 cp .env.example .env
 # 按需改 .env 里的 6 个参数（不改也能跑）
 docker compose up -d
@@ -128,7 +128,7 @@ docker compose up -d
 
 | 面板字段 | 值 | 容器内 / 说明 |
 |---|---|---|
-| 镜像 | `guangya-sync:1.2.79` | 先 `docker load -i guangya-sync-1.2.79-image.tar.gz` |
+| 镜像 | `guangya-sync:1.2.80` | 先 `docker load -i guangya-sync-1.2.80-image.tar.gz` |
 | 网络类型 | 你的自定义网络 / bridge | 按你的环境选 |
 | **Web 端口**（端口映射） | 容器端口 `8080`，宿主机填你想用的端口 | 容器内固定 8080；用自定义网络指定 IP 时可不做映射，直接 `http://<IP>:8080` |
 | **数据目录**（路径） | 宿主机目录，例如 `/mnt/user/appdata/guangya-sync/data` | → `/app/data`（数据库、日志、缓存） |
@@ -201,7 +201,7 @@ curl -s http://127.0.0.1:8080/api/readiness    # 就绪探针（DB/目录/worker
 ## 升级与回滚
 
 ```sh
-cd guangya-sync-1.2.79
+cd guangya-sync-1.2.80
 docker compose down
 docker load -i guangya-sync-<新版本>-image.tar.gz
 # 把 .env 的 APP_VERSION 改成新版本号

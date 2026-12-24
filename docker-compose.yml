@@ -16,12 +16,12 @@
 #
 # 用法：
 #   cp .env.example .env        # 必做；按需改上面 6 个参数
-#   docker load -i guangya-sync-1.2.79-image.tar.gz
+#   docker load -i guangya-sync-1.2.80-image.tar.gz
 #   docker compose up -d
 # =============================================================================
 services:
   guangya-sync:
-    image: guangya-sync:${APP_VERSION:-1.2.79}
+    image: guangya-sync:${APP_VERSION:-1.2.80}
     container_name: guangya-sync
     restart: unless-stopped
     security_opt:
