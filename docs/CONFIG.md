@@ -8,25 +8,42 @@
 
 ---
 
-## 1. 一份最小的 `.env`
+## 1. 一份最小的 `.env`（只需设置 6 个参数）
 
 ```sh
-ADMIN_PASSWORD=换成你自己的强密码
-WEB_PORT=8080
+WEB_PORT=8080              # 宿主机 Web 端口（容器内固定 8080）
+TZ=Asia/Shanghai           # 时区（日志时间与定时任务）
+DATA_PATH=./data           # → /app/data：数据库、日志、缓存
+SYNC_PATH=./sync_folder    # → /app/sync_folder：需要上传的文件放这里
+STRM_PATH=./strm           # → /app/strm：.strm 写在这里
+UMASK=000                  # 新建文件权限掩码（000=777 / 002=775 / 022=755）
 ```
 
-其余全部有默认值，可以直接启动。
+**其余全部内置默认，不用填**：登录账号 `admin` / 密码 `adminadmin`、在线授权服务器
+地址/备用地址/公钥、验证节奏、会话与登录节流、内存参数……下面的表格列出全部
+可覆盖项，**正常安装一个都不用改**。
 
 ---
 
 ## 2. 环境变量一览（`.env`）
 
-### 2.1 登录与安全
+### 2.0 需要设置的 6 项
 
 | 变量 | 默认 | 说明 |
 |---|---|---|
-| `ADMIN_USERNAME` | `admin` | Web 登录账号（**仅首次启动写入数据库**；之后在界面「设置 → 账号与角色」改） |
-| `ADMIN_PASSWORD` | `adminadmin` | Web 登录密码。⚠️ 默认是已知口令，**装好立刻改** |
+| `WEB_PORT` | `8080` | **宿主机**监听端口（容器内固定 8080） |
+| `TZ` | `Asia/Shanghai` | 时区（日志/定时任务时间按它算） |
+| `DATA_PATH` | `./data` | 数据目录（宿主机）→ 容器 `/app/data` |
+| `SYNC_PATH` | `./sync_folder` | 同步目录（宿主机）→ 容器 `/app/sync_folder` |
+| `STRM_PATH` | `./strm` | STRM 目录（宿主机）→ 容器 `/app/strm` |
+| `UMASK` | `000` | 新建目录/文件权限掩码（八进制） |
+
+### 2.1 登录与安全（已内置默认，一般不用改）
+
+| 变量 | 默认 | 说明 |
+|---|---|---|
+| `ADMIN_USERNAME` | `admin` | Web 登录账号（**内置默认**；仅首次启动写入数据库，之后在界面「设置 → 账号与角色」改） |
+| `ADMIN_PASSWORD` | `adminadmin` | Web 登录密码（**内置默认**；已知口令，**装好立刻在界面改掉**） |
 | `SESSION_HOURS` | `72` | 登录会话 token 有效期（小时） |
 | `LOGIN_MAX_FAILS` | `5` | 同一 IP 连续登录失败几次后锁定 |
 | `LOGIN_LOCK_SECONDS` | `300` | 锁定时长（秒） |
@@ -37,31 +54,31 @@ WEB_PORT=8080
 | `TRUSTED_PROXIES` | 空 | **可信反向代理**列表（逗号分隔 IP/CIDR）。只有它们转发的 `X-Forwarded-For`/`X-Real-IP` 才被采信；默认空=不信任任何转发头 |
 | `ENABLE_API_DOCS` | 空 | 设为 `1` 时打开 `/api/docs` 与 `/api/openapi.json`（默认关闭，排障用） |
 
-### 2.2 网络与端口
+### 2.2 网络与端口（已内置）
 
 | 变量 | 默认 | 说明 |
 |---|---|---|
-| `WEB_PORT` | `8080` | **宿主机**监听端口（容器内固定 8080）。被占就换 |
-| `TZ` | `Asia/Shanghai` | 容器时区（日志/定时任务时间按它算） |
 | `HOST` | `0.0.0.0` | 容器内监听地址（一般不改） |
-| `PORT` | `8080` | 容器内端口（compose 已固定，一般不改） |
+| `PORT` | `8080` | 容器内端口（镜像/compose 已固定，一般不改） |
 
-### 2.3 运行身份与文件权限
+### 2.3 运行身份与文件权限（已内置，一般不用改）
 
 | 变量 | 默认 | 说明 |
 |---|---|---|
-| `APP_UID` | `10001` | 容器运行用户 UID（非 root） |
-| `APP_GID` | `10001` | 容器运行用户 GID |
-| `UMASK` | 空（=022） | 新建目录/文件权限掩码，八进制：`002`/`000`/`022`/`077`。Unraid 建议 `000` 或 `002` |
+| `APP_UID` | `10001` | 容器降权后的运行用户 UID（非 root） |
+| `APP_GID` | `10001` | 容器降权后的运行用户 GID |
+| `UMASK` | `000`（镜像内） | 新建目录/文件权限掩码，八进制：`002`/`000`/`022`/`077`。Unraid 用 `000` 或 `002` |
 
-> 修改 `APP_UID`/`APP_GID` 后 `docker compose up -d` 重新创建容器即可（旧版需 `--build`，成品包不需要）。
+> 容器入口会把 `/app/data`、`/app/sync_folder`、`/app/strm` 的归属自动对齐到
+> `APP_UID:APP_GID` 后 `setpriv` 降权运行，**宿主机目录不需要手工 chown**；
+> `APP_UID`/`APP_GID` 不设也行（默认 `10001:10001`）。改完 `docker compose up -d` 生效。
 
 ### 2.4 数据目录（一般不改）
 
 | 变量 | 默认 | 说明 |
 |---|---|---|
-| `DATA_DIR` | `/app/data` | 数据库+日志+缓存目录（compose 固定；想换请改挂载） |
-| `SYNC_DIR` | `/app/sync_folder` | 默认同步目录（compose 固定） |
+| `DATA_DIR` | `/app/data` | 数据库+日志+缓存目录（容器内固定；想换位置改 `DATA_PATH` 挂载） |
+| `SYNC_DIR` | `/app/sync_folder` | 默认同步目录（容器内固定；想换位置改 `SYNC_PATH` 挂载） |
 | `LOG_LEVEL` | `INFO` | 日志级别：`DEBUG`/`INFO`/`WARNING`/`ERROR` |
 | `LOG_RETENTION` | `2000` | 日志保留条数 |
 | `REQUEST_TIMEOUT` | `30` | 调用云盘接口的单次请求超时（秒） |
@@ -160,10 +177,9 @@ WEB_PORT=8080
 
 ### 4.3 给 Emby / Jellyfin 生成 STRM
 
-1. 挂载 STRM 放置目录（例：`/mnt/nas-cloud-strm:/Cloud-Strm`）
-2. 网页「设置 → 传输与扫描 → STRM」里开启 STRM、填放置目录 `/Cloud-Strm`
-3. 「设置 → 通知与代理 → Emby」填 Emby 地址、API Key、**路径映射**
-4. 「STRM」页建 STRM 任务
+1. 设置 `STRM_PATH`（宿主机 STRM 目录，例：`/mnt/user/Cloud-Strm`）→ 容器 `/app/strm`
+2. 网页「STRM」页建 STRM 任务，放置目录填 `/app/strm`（或其子目录）
+3. 「设置 → 通知与代理 → Emby」填 Emby 地址、API Key、**路径映射**（例 `/app/strm=/Strm`）
 
 ### 4.4 通过反向代理从公网访问
 

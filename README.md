@@ -4,7 +4,7 @@
 自带响应式 Web 控制台（实时进度、任务历史、日志、策略配置、在线授权），
 导入镜像 + 一条 `docker compose up -d` 即可运行。
 
-**当前版本：`1.2.77`**
+**当前版本：`1.2.78`**
 
 > 本仓库**只发布成品**（预构建 Docker 镜像 + 部署文件），**不包含源码**。
 > 镜像内只有编译产物（全部 68 个模块为已 `strip` 的 Cython 原生扩展 `.so`，
@@ -15,8 +15,8 @@
 | 文档 | 内容 |
 |---|---|
 | 本文件 | 功能总览、快速开始、首次使用、在线授权、升级、常见问题 |
-| [docs/DOCKER.md](docs/DOCKER.md) | **Docker 详细使用说明**：安装、目录挂载、权限与 UID/GID、反向代理、备份恢复、排错、卸载 |
-| [docs/CONFIG.md](docs/CONFIG.md) | **配置说明**：全部环境变量逐项说明（默认值/取值/影响）、Web 界面内的运行期设置 |
+| [docs/DOCKER.md](docs/DOCKER.md) | **Docker 详细使用说明**：安装、目录挂载、权限、反向代理、备份恢复、排错、卸载 |
+| [docs/CONFIG.md](docs/CONFIG.md) | **配置说明**：全部环境变量逐项说明、Web 界面内的运行期设置 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本历史 |
 
 ---
@@ -25,7 +25,7 @@
 
 - [功能特性](#功能特性)
 - [系统要求](#系统要求)
-- [安装](#安装)
+- [安装（只需设置 6 个参数）](#安装只需设置-6-个参数)
 - [首次使用（三步）](#首次使用三步)
 - [界面导览](#界面导览)
 - [在线授权](#在线授权)
@@ -73,46 +73,72 @@
 | 宿主 | Linux（x86_64）/ macOS / Windows（WSL2 推荐）；Unraid、群晖等 NAS 均可 |
 | Docker | Docker 20.10+ 与 Compose v2（`docker compose` 子命令；旧版 `docker-compose` 也可） |
 | 内存 | 建议 2GB 以上可用（compose 默认 `mem_limit: 3g`） |
-| 磁盘 | 镜像约 291MB（解压后）；数据卷随任务记录增长，同步目录按你的文件量 |
+| 磁盘 | 镜像约 291MB（解压后）；数据目录随任务记录增长，同步目录按你的文件量 |
 | 网络 | 能访问光鸭云盘接口；授权校验需能连到内置授权服务器 |
 | 端口 | 默认 8080（可用 `.env` 的 `WEB_PORT` 改） |
 
 ---
 
-## 安装
+## 安装（只需设置 6 个参数）
+
+**只需要填这 6 个参数，其他全部已内置默认**（登录账号 `admin` / 密码 `adminadmin`、
+授权服务器地址与公钥、验证节奏、会话与登录节流……都不用配）。
+
+| 参数 | 默认 | 说明 |
+|---|---|---|
+| `WEB_PORT` | `8080` | 宿主机 Web 端口（容器内固定 8080） |
+| `TZ` | `Asia/Shanghai` | 时区，影响日志时间与定时任务 |
+| `DATA_PATH` | `./data` | 数据目录 → `/app/data`：数据库、日志、缓存（丢了等于丢全部任务与索引） |
+| `SYNC_PATH` | `./sync_folder` | 同步目录 → `/app/sync_folder`：需要上传的文件放这里 |
+| `STRM_PATH` | `./strm` | STRM 目录 → `/app/strm`：`.strm` 写在这里，Emby/Jellyfin 读同一目录 |
+| `UMASK` | `000` | 新建文件权限掩码：`000`=777 / `002`=775 / `022`=755 |
+
+> 登录账号 `admin`、密码 `adminadmin` 是**内置默认**，不需要单独设置。
+> 首次启动会写入数据库并提示改密 —— 装好后请第一时间在「设置 → 账号与角色」里改掉。
 
 ### 方式一：一键脚本（推荐）
 
 1. 到 [Releases](https://github.com/YanXudd/guangya-sync/releases) 下载
-   `guangya-sync-1.2.77-release.tar.gz` 并解压
+   `guangya-sync-1.2.78-release.tar.gz` 并解压
 2. 执行：
 
 ```sh
-tar xzf guangya-sync-1.2.77-release.tar.gz && cd guangya-sync-1.2.77
+tar xzf guangya-sync-1.2.78-release.tar.gz && cd guangya-sync-1.2.78
 sh install.sh
 ```
 
-脚本会：`docker load` 导入镜像 → 生成 `.env`（**随机生成管理员密码并打印出来**）→
-创建 `sync_folder` 并修正属主 → `docker compose up -d`。
+脚本会：`docker load` 导入镜像 → 生成 `.env`（默认参数即可用）→ 创建三个挂载目录 →
+`docker compose up -d`。要改端口/路径时编辑 `.env` 后再 `docker compose up -d`。
 
-### 方式二：手动（本仓库源码目录直接跑）
+### 方式二：手动
 
 ```sh
-# 1) 导入镜像（Release 里的 guangya-sync-1.2.77-image.tar.gz）
-docker load -i guangya-sync-1.2.77-image.tar.gz
-
-# 2) 准备配置
+docker load -i guangya-sync-1.2.78-image.tar.gz
 cp .env.example .env
-#    ⚠️ 务必改掉 ADMIN_PASSWORD（默认 adminadmin 是已知口令）
-
-# 3) 启动
+# 按需改 .env 里的 6 个参数（不改也能跑）
 docker compose up -d
 ```
 
 打开 `http://<宿主机IP>:8080`（端口由 `.env` 的 `WEB_PORT` 决定）。
+**首次登录：账号 `admin`，密码 `adminadmin`** —— 登录后请立即改密码。
 
-> 首次登录：账号 `admin`，密码是 `.env` 里的 `ADMIN_PASSWORD`（一键脚本会随机生成并打印）。
-> **装好后第一件事请改密码**（「设置 → 账号与角色」）。
+### 方式三：Unraid 等 NAS 面板（手动创建容器）
+
+不用 compose，在面板里建容器时填这几个字段即可（其余保持镜像默认）：
+
+| 面板字段 | 值 | 容器内 / 说明 |
+|---|---|---|
+| 镜像 | `guangya-sync:1.2.78` | 先 `docker load -i guangya-sync-1.2.78-image.tar.gz` |
+| 网络类型 | 你的自定义网络 / bridge | 按你的环境选 |
+| **Web 端口**（端口映射） | 容器端口 `8080`，宿主机填你想用的端口 | 容器内固定 8080；用自定义网络指定 IP 时可不做映射，直接 `http://<IP>:8080` |
+| **数据目录**（路径） | 宿主机目录，例如 `/mnt/user/appdata/guangya-sync/data` | → `/app/data`（数据库、日志、缓存） |
+| **同步目录**（路径） | 宿主机目录，例如 `/mnt/user/Movies/Movies` | → `/app/sync_folder`（需要上传的文件放这里） |
+| **STRM**（路径） | 宿主机目录，例如 `/mnt/user/Cloud-Strm` | → `/app/strm`（`.strm` 写在这里） |
+| **时区**（变量） | `TZ=Asia/Shanghai` | 影响日志时间与定时任务 |
+| **UMASK**（变量） | `UMASK=000` | 新建文件权限掩码 |
+
+> 登录账号/密码不用在面板里填（内置 `admin` / `adminadmin`）。
+> 宿主机目录**不需要手工 chown**：容器入口会把三个挂载目录归属对齐后降权运行。
 
 查看状态：
 
@@ -132,6 +158,8 @@ curl -s http://127.0.0.1:8080/api/readiness    # 就绪探针（DB/目录/worker
 2. **新建自动同步** → 「同步传输 → ＋ 新建同步」，选本地来源（如 `/app/sync_folder/movies`）
    → 选云盘目的地 → 选同步方式（默认「只上传备份」，最安全）
 3. **激活授权** → 「设置 → 安全与日志 → 在线授权」，输入授权码激活
+
+> STRM 任务里的「放置目录」填 `/app/strm`（或其子目录），对应宿主机的 `STRM_PATH`。
 
 ---
 
@@ -176,15 +204,14 @@ curl -s http://127.0.0.1:8080/api/readiness    # 就绪探针（DB/目录/worker
 ## 升级与回滚
 
 ```sh
-cd guangya-sync-1.2.77
+cd guangya-sync-1.2.78
 docker compose down
 docker load -i guangya-sync-<新版本>-image.tar.gz
-# 把 .env 的 APP_VERSION 改成新版本号（或直接改 docker-compose.yml 的镜像 tag）
+# 把 .env 的 APP_VERSION 改成新版本号
 docker compose up -d
 ```
 
-数据在 Docker 命名卷里（`<项目名>_guangya-data`，默认 `guangya-sync_guangya-data`），
-升级不会丢数据。
+数据在 `DATA_PATH` 指定的宿主机目录里（默认 `./data`），升级只换镜像，不会丢数据。
 
 **回滚**：把 `.env` 的 `APP_VERSION` 改回旧版本号，`docker compose up -d`
 （旧镜像还在本机 `docker images` 里即可）。
@@ -195,14 +222,13 @@ docker compose up -d
 
 - **应用内备份（推荐）**：「设置 → 版本与备份 → 备份」，导出 `guangya-backup-YYYYMMDD-HHMMSS.gybk`
   （单个文件，AES-256-GCM 加密，含数据库与配置）。
-- **整卷备份**：
+- **整目录备份**：直接打包/复制 `DATA_PATH` 指向的宿主机目录（SQLite + 日志 + 缓存）：
 
 ```sh
-docker run --rm -v guangya-sync_guangya-data:/data -v "$PWD":/backup alpine \
-  tar czf /backup/guangya-data-$(date +%F).tar.gz -C /data .
+tar czf guangya-data-$(date +%F).tar.gz -C "$DATA_PATH" .
 ```
 
-- **恢复**：解压回卷，或在「设置 → 版本与备份」里导入 `.gybk`。
+- **恢复**：解压回 `DATA_PATH`，或在「设置 → 版本与备份」里导入 `.gybk`。
 
 ---
 
@@ -214,7 +240,8 @@ docker run --rm -v guangya-sync_guangya-data:/data -v "$PWD":/backup alpine \
 - 授权服务器地址、备用地址、Ed25519 公钥以 **AES-256-GCM 密文**内置于 `app._sealed`，
   镜像内搜索不到明文域名/IP/公钥；源码/仓库里也 grep 不到。
 - 授权校验要求服务端签名的票据 + 短期运行时令牌，客户端本地改配置无法伪造授权。
-- 容器以非 root（默认 `10001:10001`）运行，`no-new-privileges:true`，镜像内没有提权入口。
+- 容器入口只对齐挂载目录归属后立刻用 `setpriv` 降权，真正的 Python 进程以非 root
+  （默认 `10001:10001`）运行；`no-new-privileges:true`，镜像内没有提权入口。
 - 接口文档默认关闭（`/api/docs` 需 `ENABLE_API_DOCS=1` 才开）。
 - ⚠️ 诚实说明：任何纯客户端软件都无法做到「绝对不可破解」——本地解密材料最终在客户端，
   逆向只是难度问题。本项目目标是**提高篡改门槛、避免明文泄露密钥**，而不是绝对防护。
@@ -225,13 +252,15 @@ docker run --rm -v guangya-sync_guangya-data:/data -v "$PWD":/backup alpine \
 ## 常见问题（FAQ）
 
 **Q：容器起不来，日志说「目录不可写」/ `unable to open database file`？**
-容器以非 root 运行（默认 `10001:10001`）。宿主机上的 `./sync_folder` 属主不对就会被拒。
-处理：`sudo chown -R 10001:10001 ./sync_folder`，或在 `.env` 里把 `APP_UID` / `APP_GID`
-改成你的 uid/gid（`id -u` / `id -g`），再 `docker compose up -d`。
+容器入口会把 `/app/data`、`/app/sync_folder`、`/app/strm` 的归属自动对齐到运行 uid
+（默认 `10001:10001`）后降权运行，**不需要手工 chown**。若仍报不可写，多半是宿主目录
+所在文件系统不支持 chown（如 NTFS / 某些 SMB 挂载）或你用 `--user` 指定了别的身份：
+换成支持权限的本地目录，或在 `.env` 里把 `APP_UID`/`APP_GID` 改成能写该目录的 uid/gid。
 
 **Q：Unraid 上 STRM 目录「有时候」Permission denied？**
-Unraid 共享归属是 `nobody:users(99:100)`。在 `.env` 设 `APP_UID=99`、`APP_GID=100`、
-`UMASK=000`（或 `002`），然后 `docker compose up -d --force-recreate`。
+`UMASK` 默认是 `000`（新建目录 777），配合入口脚本的归属对齐，Unraid 与本容器双方都能写。
+如仍想更严格：在 `.env` 设 `UMASK=002`（目录 775）或 `022`，并可选 `APP_UID=99` / `APP_GID=100`
+（对齐 Unraid 的 `nobody:users`）。
 
 **Q：8080 被占用了？**
 改 `.env` 的 `WEB_PORT=18080`，`docker compose up -d`。
@@ -241,15 +270,15 @@ compose 默认限制 `mem_limit: 3g`（防止拖垮宿主）。同步大文件�
 `mem_limit`/`memswap_limit`）。限制后 docker 会回收而不是让内核 OOM 杀宿主机服务。
 
 **Q：升级后所有任务/设置没了？**
-数据在命名卷里，升级只换镜像。确认没有误删卷：`docker volume ls | grep guangya`。
-若你要换机器：先按「备份与迁移」备份。
+数据在 `DATA_PATH` 目录里（默认 `./data`），升级只换镜像。确认 `DATA_PATH` 没变、目录没被清空。
+若你要换机器：先按「备份与迁移」备份整个目录。
 
 **Q：授权显示「授权服务器不可达」？**
 主备均连续 24 小时不可达才会禁用功能；期间业务不受影响。检查宿主网络/代理后，
 在「设置 → 在线授权」点重新校验，或等下一次自动验证。
 
 **Q：怎么改密码 / 账号？**
-「设置 → 账号与角色」。首次启动用 `.env` 里的 `ADMIN_USERNAME`/`ADMIN_PASSWORD`。
+默认账号 `admin` / 密码 `adminadmin`。「设置 → 账号与角色」里改（改后立即生效，不需要重启）。
 
 **Q：能否不装 Docker 直接跑？**
 本仓库只发布 Docker 成品（无可运行源码）。如需源码构建请联系作者。
