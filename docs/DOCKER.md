@@ -2,8 +2,8 @@
 
 ## 安装
 
-1. 下载 Release 里的 `guangya-sync-1.2.89-release.tar.gz` 并解压
-2. `docker load -i guangya-sync-1.2.89-image.tar.gz`
+1. 下载 Release 里的 `guangya-sync-1.2.90-release.tar.gz` 并解压
+2. `docker load -i guangya-sync-1.2.90-image.tar.gz`
 3. `cp .env.example .env`（按需修改）
 4. `docker compose up -d`
 
@@ -18,7 +18,7 @@
 | `STRM_PATH` | `./strm` | `/app/strm` |
 | `UMASK` | `000` | — |
 
-Unraid / 群晖等面板手动建容器时填同样的字段即可（镜像 `guangya-sync:1.2.89`）。
+Unraid / 群晖等面板手动建容器时填同样的字段即可（镜像 `guangya-sync:1.2.90`）。
 
 ## 目录挂载
 
@@ -86,6 +86,6 @@ curl -s http://127.0.0.1:8080/api/version
 
 ```sh
 docker compose down                # 停容器，数据保留
-docker rmi guangya-sync:1.2.89     # 删镜像
+docker rmi guangya-sync:1.2.90     # 删镜像
 # 彻底清理再手工删除 DATA_PATH 目录
 ```
