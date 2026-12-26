@@ -3,7 +3,7 @@
 把本地文件夹自动、增量、可靠地同步到 [光鸭云盘](https://www.guangyapan.com) 的 Docker 应用。
 自带 Web 控制台：实时进度、任务历史、日志、策略配置、在线授权。
 
-**当前版本：`1.2.93`**
+**当前版本：`1.2.94`**
 
 ## 功能说明
 
@@ -30,11 +30,11 @@
 ## 安装
 
 1. 到 [Releases](https://github.com/YanXudd/guangya-sync/releases) 下载
-   `guangya-sync-1.2.93-release.tar.gz` 并解压
+   `guangya-sync-1.2.94-release.tar.gz` 并解压
 2. 导入镜像并启动：
 
 ```sh
-docker load -i guangya-sync-1.2.93-image.tar.gz
+docker load -i guangya-sync-1.2.94-image.tar.gz
 cp .env.example .env
 docker compose up -d
 ```
@@ -58,7 +58,7 @@ docker compose up -d
 ### 一键脚本
 
 ```sh
-tar xzf guangya-sync-1.2.93-release.tar.gz && cd guangya-sync-1.2.93
+tar xzf guangya-sync-1.2.94-release.tar.gz && cd guangya-sync-1.2.94
 sh install.sh
 ```
 
@@ -68,7 +68,7 @@ sh install.sh
 
 | 面板字段 | 值 | 容器内 |
 |---|---|---|
-| 镜像 | `guangya-sync:1.2.93` | 先 `docker load -i guangya-sync-1.2.93-image.tar.gz` |
+| 镜像 | `guangya-sync:1.2.94` | 先 `docker load -i guangya-sync-1.2.94-image.tar.gz` |
 | Web 端口 | 容器端口 `8080`，宿主机填想用的端口 | 容器内固定 8080 |
 | 数据目录 | 宿主机目录（例 `./data`） | `/app/data` |
 | 同步目录 | 宿主机目录（例 `./sync_folder`） | `/app/sync_folder` |
