@@ -2,8 +2,8 @@
 
 ## 安装
 
-1. 下载 Release 里的 `guangya-sync-1.2.91-release.tar.gz` 并解压
-2. `docker load -i guangya-sync-1.2.91-image.tar.gz`
+1. 下载 Release 里的 `guangya-sync-1.2.92-release.tar.gz` 并解压
+2. `docker load -i guangya-sync-1.2.92-image.tar.gz`
 3. `cp .env.example .env`（按需修改）
 4. `docker compose up -d`
 
@@ -18,7 +18,7 @@
 | `STRM_PATH` | `./strm` | `/app/strm` |
 | `UMASK` | `000` | — |
 
-Unraid / 群晖等面板手动建容器时填同样的字段即可（镜像 `guangya-sync:1.2.91`）。
+Unraid / 群晖等面板手动建容器时填同样的字段即可（镜像 `guangya-sync:1.2.92`）。
 
 ## 目录挂载
 
@@ -47,7 +47,7 @@ Unraid / 群晖等面板手动建容器时填同样的字段即可（镜像 `gua
 
 ## 备份与恢复
 
-- 应用内：「设置 → 版本与备份 → 备份」，导出 `.gybk` 单文件（含数据库与配置）。
+- 应用内：「设置 → 安全与备份 → 导出备份」，导出 `.gybk` 单文件（含数据库与配置）。
 - 整目录：打包或复制 `DATA_PATH` 指向的宿主机目录即可。
 
 ## 升级与回滚
@@ -76,7 +76,7 @@ curl -s http://127.0.0.1:8080/api/version
 |---|---|
 | 端口被占 | 改 `WEB_PORT` |
 | 目录不可写 | 换支持权限的本地目录，或设 `APP_UID`/`APP_GID` |
-| 登录后停在授权卡片 | 「设置 → 安全与日志 → 在线授权」输入授权码 |
+| 登录后停在授权卡片 | 「设置 → 版本与授权 → 在线授权」输入授权码 |
 | Emby 里不能播 | 检查 STRM 目录与 Emby 路径映射、直链是否过期 |
 | 刮削失败 | 检查出网与 TMDB 配置 |
 | 反向代理后来源 IP 都是代理 | 配置 `TRUSTED_PROXIES` |
@@ -86,6 +86,6 @@ curl -s http://127.0.0.1:8080/api/version
 
 ```sh
 docker compose down                # 停容器，数据保留
-docker rmi guangya-sync:1.2.91     # 删镜像
+docker rmi guangya-sync:1.2.92     # 删镜像
 # 彻底清理再手工删除 DATA_PATH 目录
 ```

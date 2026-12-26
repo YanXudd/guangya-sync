@@ -1,16 +1,16 @@
 #!/bin/sh
-# 光鸭同步助手 1.2.91 一键安装（直接使用预构建镜像）
-#   1) docker load -i guangya-sync-1.2.91-image.tar.gz
+# 光鸭同步助手 1.2.92 一键安装（直接使用预构建镜像）
+#   1) docker load -i guangya-sync-1.2.92-image.tar.gz
 #   2) 生成 .env（默认参数即可直接跑，可按需修改）
 #   3) docker compose up -d
 #
 # 默认登录账号：admin   默认密码：adminadmin（装好后请第一时间在界面里改掉）
 # 在线授权服务器地址已内置，无需配置；
-# 首次启动后在网页「设置 → 安全与日志 → 在线授权」输入授权码即可激活。
+# 首次启动后在网页「设置 → 版本与授权 → 在线授权」输入授权码即可激活。
 set -eu
 cd "$(dirname "$0")"
 
-VER=1.2.91
+VER=1.2.92
 IMG="guangya-sync-${VER}-image.tar.gz"
 
 command -v docker >/dev/null 2>&1 || { echo "找不到 docker，请先安装 Docker + docker compose"; exit 1; }
@@ -48,5 +48,5 @@ $DC up -d
 echo
 echo "完成。打开：http://<宿主机IP>:$(sed -n 's/^WEB_PORT=//p' .env | tr -d '\r' | head -1 | grep . || echo 8080)"
 echo "默认登录账号：admin    默认密码：adminadmin（请登录后第一时间在「设置 → 账号与角色」改掉）"
-echo "在线授权：设置 → 安全与日志 → 在线授权，把授权码填进去激活（授权服务器已内置，无需配置）。"
+echo "在线授权：设置 → 版本与授权 → 在线授权，把授权码填进去激活（授权服务器已内置，无需配置）。"
 echo "详细说明：README.md、docs/DOCKER.md、docs/CONFIG.md"
