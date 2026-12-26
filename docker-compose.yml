@@ -12,27 +12,12 @@ services:
       - "${WEB_PORT:-8080}:8080"
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    env_file:
+      - .env
     environment:
       TZ: ${TZ:-Asia/Shanghai}
       UMASK: ${UMASK:-000}
-    env_file:
-      - .env
     volumes:
       - ${DATA_PATH:-./data}:/app/data
       - ${SYNC_PATH:-./sync_folder}:/app/sync_folder
       - ${STRM_PATH:-./strm}:/app/strm
-    stop_grace_period: 30s
-    mem_limit: 3g
-    memswap_limit: 4g
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-    healthcheck:
-      test: ["CMD", "python", "-c",
-             "import urllib.request,sys;sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/api/readiness',timeout=3).status==200 else 1)"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 25s
