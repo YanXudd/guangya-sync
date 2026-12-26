@@ -1,6 +1,6 @@
 #!/bin/sh
-# 光鸭同步助手 1.2.92 一键安装（直接使用预构建镜像）
-#   1) docker load -i guangya-sync-1.2.92-image.tar.gz
+# 光鸭同步助手 1.2.93 一键安装（直接使用预构建镜像）
+#   1) docker load -i guangya-sync-1.2.93-image.tar.gz
 #   2) 生成 .env（默认参数即可直接跑，可按需修改）
 #   3) docker compose up -d
 #
@@ -10,7 +10,7 @@
 set -eu
 cd "$(dirname "$0")"
 
-VER=1.2.92
+VER=1.2.93
 IMG="guangya-sync-${VER}-image.tar.gz"
 
 command -v docker >/dev/null 2>&1 || { echo "找不到 docker，请先安装 Docker + docker compose"; exit 1; }
